@@ -10,10 +10,12 @@
   --input: #78716C;
   --primary: #C2410C;
   --primary-foreground: #FFFFFF;
+  --primary-hover: #9A3412;
   --ring: #C2410C;
   --accent: #FFEDD5;
   --accent-foreground: #7C2D12;
   --destructive: #B91C1C;
+  --success: #15803D;
   --radius: 0.625rem;
 }
 
@@ -28,10 +30,12 @@
     --input: #78716C;
     --primary: #FB923C;
     --primary-foreground: #1C1917;
+    --primary-hover: #FDBA74;
     --ring: #FB923C;
     --accent: #431407;
     --accent-foreground: #FED7AA;
     --destructive: #F87171;
+    --success: #4ADE80;
     --radius: 0.625rem;
   }
 }
@@ -48,7 +52,19 @@
   --color-primary-hover: var(--primary-hover);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
-  --radius: var(--radius);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-secondary: var(--accent);
+  --color-secondary-foreground: var(--accent-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: 1rem;
   --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
 }
 
