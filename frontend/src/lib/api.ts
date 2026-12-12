@@ -8,6 +8,14 @@ export class ApiError {
   }
 }
 
+export type HasilListing = {
+  judul: string[]
+  deskripsi: string
+  tags: string[]
+  peringatan?: string[]
+  nama_produk?: string
+}
+
 function mappingStatus(status: number, detail: string): string {
   switch (status) {
     case 402:
@@ -96,6 +104,73 @@ export async function buatListing(
     teks,
     gunakan_ai: gunakanAi,
   })
+  const data = await res.json()
+  if (!res.ok) {
+    throw new ApiError(res.status, mappingStatus(res.status, data.detail || ""))
+  }
+  return data
+}
+
+export async function buatListingFoto(
+  { platform, tone, gambarBase64 }: {
+    platform: "shopee" | "tokopedia" | "tiktok"
+    tone: "kasual" | "profesional" | "singkat"
+    gambarBase64: string
+  },
+): Promise<{ id: number; hasil: HasilListing; sisa_kredit: number; ekstraksi?: string; produk_terbaca?: string }> {
+  const res = await request("POST", "/generate/foto", {
+    platform,
+    tone,
+    gambar_base64: gambarBase64,
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    if (res.status === 413) {
+      throw new ApiError(413, "Berkasnya terlalu besar.")
+    }
+    throw new ApiError(res.status, mappingStatus(res.status, data.detail || ""))
+  }
+  return data
+}
+
+export async function buatListingCsv(
+  { platform, tone, csv }: {
+    platform: "shopee" | "tokopedia" | "tiktok"
+    tone: "kasual" | "profesional" | "singkat"
+    csv: string
+  },
+): Promise<{ ids: string[]; hasil: HasilListing[]; csv: string; sisa_kredit: number }> {
+  const res = await request("POST", "/generate/csv", {
+    platform,
+    tone,
+    csv,
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    if (res.status === 413) {
+      throw new ApiError(413, "Berkasnya terlalu besar.")
+    }
+    throw new ApiError(res.status, mappingStatus(res.status, data.detail || ""))
+  }
+  return data
+}
+
+export async function ambilRiwayat(
+  limit = 20,
+  offset = 0,
+): Promise<{ total: number; item: Array<{ id: number; dibuat: string; platform: string; tone: string; nama_produk: string }> }> {
+  const res = await request("GET", `/riwayat?limit=${limit}&offset=${offset}`)
+  const data = await res.json()
+  if (!res.ok) {
+    throw new ApiError(res.status, mappingStatus(res.status, data.detail || ""))
+  }
+  return data
+}
+
+export async function ambilDetailRiwayat(
+  id: number,
+): Promise<{ id: number; dibuat: string; hasil: HasilListing }> {
+  const res = await request("GET", `/riwayat/${id}`)
   const data = await res.json()
   if (!res.ok) {
     throw new ApiError(res.status, mappingStatus(res.status, data.detail || ""))

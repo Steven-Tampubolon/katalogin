@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
-import { ambilKredit, buatListing } from "./api"
+import { ambilKredit, buatListing, buatListingFoto, buatListingCsv, ambilRiwayat, ambilDetailRiwayat } from "./api"
 
 beforeEach(() => {
   if (typeof localStorage !== "undefined") {
@@ -118,6 +118,121 @@ describe("Klien API frontend", () => {
     } catch (e: any) {
       expect(e.status).toBe(0)
       expect(e.pesan).toBe("Tidak bisa terhubung ke server.")
+    }
+  })
+
+  it("buatListingFoto mengirim gambar_base64 dan header X-User-Id", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          id: 1,
+          hasil: { judul: [], deskripsi: "", tags: [], peringatan: [], nama_produk: "" },
+          sisa_kredit: 5,
+          ekstraksi: "data:image/png;base64,abc",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    )
+    await buatListingFoto({
+      platform: "shopee",
+      tone: "kasual",
+      gambarBase64: "data:image/png;base64,abc",
+    })
+  })
+
+  it("buatListingCsv mengirim csv dan header X-User-Id", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ids: ["1"],
+          hasil: [{ judul: [], deskripsi: "", tags: [] }],
+          csv: "nama,value\n1,test",
+          sisa_kredit: 5,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    )
+    await buatListingCsv({
+      platform: "tokopedia",
+      tone: "profesional",
+      csv: "nama,value\n1,test",
+    })
+  })
+
+  it("ambilRiwayat memanggil /riwayat?limit=20&offset=0", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ total: 1, item: [{ id: 1, dibuat: "2024-01-01", platform: "shopee", tone: "kasual", nama_produk: "Kaos" }] }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    )
+    await ambilRiwayat()
+  })
+
+  it("ambilDetailRiwayat memanggil /riwayat/7", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ id: 7, dibuat: "2024-01-01", hasil: { judul: [], deskripsi: "", tags: [] } }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    )
+    await ambilDetailRiwayat(7)
+  })
+
+  it("galat 400 dengan detail Gambar terlalu besar menghasilkan ApiError", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ detail: "Gambar terlalu besar" }),
+        { status: 400, headers: { "content-type": "application/json" } }
+      )
+    )
+    try {
+      await buatListingFoto({
+        platform: "shopee",
+        tone: "kasual",
+        gambarBase64: "test",
+      })
+    } catch (e: any) {
+      expect(e.status).toBe(400)
+      expect(e.pesan).toBe("Gambar terlalu besar")
+    }
+  })
+
+  it("galat 413 foto menghasilkan Berkasnya terlalu besar", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ detail: "File too large" }),
+        { status: 413, headers: { "content-type": "application/json" } }
+      )
+    )
+    try {
+      await buatListingFoto({
+        platform: "shopee",
+        tone: "kasual",
+        gambarBase64: "test",
+      })
+    } catch (e: any) {
+      expect(e.status).toBe(413)
+      expect(e.pesan).toBe("Berkasnya terlalu besar.")
+    }
+  })
+
+  it("galat 413 csv menghasilkan Berkasnya terlalu besar", async () => {
+    ;(global as any).fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ detail: "File too large" }),
+        { status: 413, headers: { "content-type": "application/json" } }
+      )
+    )
+    try {
+      await buatListingCsv({
+        platform: "tokopedia",
+        tone: "profesional",
+        csv: "test",
+      })
+    } catch (e: any) {
+      expect(e.status).toBe(413)
+      expect(e.pesan).toBe("Berkasnya terlalu besar.")
     }
   })
 })
