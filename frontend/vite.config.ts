@@ -12,6 +12,7 @@ export default defineConfig({
       '/riwayat': 'http://127.0.0.1:8000',
       '/health': 'http://127.0.0.1:8000',
     },
+    allowedHosts: ['.trycloudflare.com'],
   },
   resolve: {
     alias: {
