@@ -19,6 +19,23 @@ Antarmuka Streamlit berjalan sebagai proses terpisah dari API. Pasang dependensi
 uvicorn katalogin.main:app
 ```
 
+### Frontend (React + Vite)
+
+Folder `frontend` berisi antarmuka React. Dari dalam folder `frontend`:
+
+```bash
+npm install
+npm run dev      # development server
+npm run build    # build for production
+npm run test     # run tests
+```
+
+Antarmuka menghubungi API di `http://127.0.0.1:8000` secara default. Gunakan variabel lingkungan `KATALOGIN_API_URL` jika API berjalan di alamat lain.
+
+```bash
+uvicorn katalogin.main:app
+```
+
 Jalankan antarmuka di terminal lain:
 
 ```bash
