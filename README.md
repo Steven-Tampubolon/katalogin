@@ -1,6 +1,26 @@
 # Katalogin
 
-Katalogin menyediakan API FastAPI untuk mengubah data produk menjadi judul SEO, deskripsi, dan tag, dengan kredit per pengguna dan riwayat hasil.
+Katalogin adalah API FastAPI yang mengubah data produk menjadi judul SEO, deskripsi, dan tag untuk listing marketplace. Sistem ini dilengkapi kredit per pengguna serta riwayat hasil yang telah diproses.
+
+## Fitur Utama
+- Pembuatan listing dari satu produk (`POST /generate`), termasuk opsi gunakan_ai untuk membaca teks supplier.
+- Pembuatan listing dari foto produk (`POST /generate/foto`), memerlukan konfigurasi AI.
+- Pembuatan listing massal dari CSV (`POST /generate/csv`).
+- Kredit per pengguna dan riwayat hasil (`GET /kredit`, `GET /riwayat`).
+- Antarmuka web Streamlit dengan empat tab: Dari teks, Dari foto, Dari CSV, dan Riwayat.
+
+## Teknologi
+- Python
+- FastAPI
+- Uvicorn
+- SQLite (database lokal)
+- Streamlit untuk antarmuka web
+- Penyedia AI Gemini atau API kompatibel OpenAI
+
+## Untuk Siapa
+Penjual online yang ingin membuat listing produk lebih cepat.
+
+Lihat bagian Menjalankan di bawah untuk memulai.
 
 ## Menjalankan
 
