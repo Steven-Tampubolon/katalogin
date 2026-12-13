@@ -1,6 +1,7 @@
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../components/ui/select"
+import { Button } from "../components/ui/button"
 import { useState } from "react"
+import { Label } from "../components/ui/label"
 
 type Platform = "shopee" | "tokopedia" | "tiktok"
 type Nada = "kasual" | "profesional" | "singkat"
