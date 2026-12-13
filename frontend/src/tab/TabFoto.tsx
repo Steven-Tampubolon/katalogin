@@ -1,116 +1,92 @@
-import { Alert, AlertDescription } from "../components/ui/alert"
-import { Skeleton } from "../components/ui/skeleton"
 import { useState } from "react"
-import { PilihanPlatformNada } from "./PilihanPlatformNada"
-import { PilihBerkas } from "./PilihBerkas"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { ApiError, buatListingFoto, type HasilListing } from "@/lib/api"
+import { bacaSebagaiBase64 } from "@/lib/berkas"
 import { HasilListingTampil } from "./HasilListing"
-import { bacaSebagaiBase64 } from "../lib/berkas"
-import { buatListingFoto } from "../lib/api"
+import { PilihanPlatformNada, type Nada, type Platform } from "./PilihanPlatformNada"
+import { PilihBerkas } from "./PilihBerkas"
 
-export function TabFoto({ onKreditBerubah }: { onKreditBerubah: (k: number) => void }) {
+const PESAN_UMUM = "Belum berhasil. Coba lagi sebentar lagi."
+const BATAS_BYTE = 5_000_000
+const TIPE_BOLEH = ["image/jpeg", "image/png", "image/webp"]
+
+type Status = "kosong" | "memuat" | "galat" | "sukses"
+
+function teksNilai(nilai: unknown): string {
+  return Array.isArray(nilai) ? nilai.join(", ") : String(nilai)
+}
+
+export function TabFoto({ onKreditBerubah }: { onKreditBerubah: (kredit: number) => void }) {
   const [berkas, setBerkas] = useState<File | null>(null)
-  const [pilihanPlatform, setPlatform] = useState<"shopee" | "tokopedia" | "tiktok">("shopee")
-  const [nada, setNada] = useState<"kasual" | "profesional" | "singkat">("kasual")
-  const [status, setStatus] = useState<"kosong" | "memuat" | "galat" | "sukses">("kosong")
+  const [platform, setPlatform] = useState<Platform>("shopee")
+  const [nada, setNada] = useState<Nada>("kasual")
+  const [status, setStatus] = useState<Status>("kosong")
   const [pesan, setPesan] = useState("")
-  const [listing, setListing] = useState<any>(null)
-  const [sisaKredit, setSisaKredit] = useState<number>(0)
+  const [hasil, setHasil] = useState<HasilListing | null>(null)
+  const [produk, setProduk] = useState<Record<string, unknown>>({})
 
-  const handlePilihBerkas = (file: File) => {
-    setBerkas(file)
-    setPesan("")
+  function galat(teks: string) {
+    setPesan(teks)
+    setStatus("galat")
   }
 
-  const handleBacaFoto = async () => {
-    if (!berkas) {
-      setPesan("Pilih foto produk terlebih dahulu.")
-      setStatus("galat")
+  async function buat() {
+    setHasil(null)
+    if (berkas === null) {
+      galat("Pilih foto produk terlebih dahulu.")
       return
     }
-
-    if (berkas.size > 5_000_000) {
-      setPesan("Gambar terlalu besar (maksimum 5 MB)")
-      setStatus("galat")
+    if (!TIPE_BOLEH.includes(berkas.type)) {
+      galat("Format foto harus JPEG, PNG, atau WebP.")
       return
     }
-
-    const acceptedTypes = ["image/jpeg", "image/png", "image/webp"]
-    if (!acceptedTypes.includes(berkas.type) && berkas.type !== "") {
-      setPesan("Format foto harus JPEG, PNG, atau WebP.")
-      setStatus("galat")
+    if (berkas.size > BATAS_BYTE) {
+      galat("Gambar terlalu besar (maksimum 5 MB)")
       return
     }
-
     setStatus("memuat")
     try {
-      const base64 = await bacaSebagaiBase64(berkas)
-      const result = await buatListingFoto({ platform: pilihanPlatform, tone: nada, gambarBase64: base64 })
-      setListing(result.hasil)
-      setSisaKredit(result.sisa_kredit)
+      const gambarBase64 = await bacaSebagaiBase64(berkas)
+      const data = await buatListingFoto({ platform, tone: nada, gambarBase64 })
+      setHasil(data.hasil)
+      setProduk(data.produk_terbaca ?? {})
       setStatus("sukses")
-      onKreditBerubah(result.sisa_kredit)
-    } catch (galat: any) {
-      if (galat instanceof ApiError) {
-        if (galat.status === 413) {
-          setPesan("Gambar terlalu besar (maksimum 5 MB)")
-        } else {
-          setPesan(galat.pesan)
-        }
-      } else {
-        setPesan("Belum berhasil. Coba lagi sebentar lagi.")
-      }
-      setStatus("galat")
+      onKreditBerubah(data.sisa_kredit)
+    } catch (e) {
+      galat(e instanceof ApiError ? e.pesan : PESAN_UMUM)
     }
   }
 
   const memuat = status === "memuat"
-
-  let produkTerbaca: React.ReactNode = null
-  if (listing?.produk_terbaca && status === "sukses") {
-    const entries = Object.entries(listing.produk_terbaca).filter(
-      ([, v]) => v != null && v !== "",
-    )
-    if (entries.length > 0) {
-      produkTerbaca = (
-        <p className="text-sm text-foreground/80 mt-2">
-          Produk terbaca dari foto (periksa sebelum dipakai)
-        </p>
-      )
-      entries.map(([k, v], i) => {
-        return (
-          <div key={i} className="flex items-baseline gap-1 text-xs">
-            <span>{k}: </span>
-            <span>{String(v)}</span>
-          </div>
-        )
-      })
-    }
-  }
+  const barisProduk = Object.entries(produk).filter(([, v]) => v != null && v !== "")
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-[640px] space-y-4">
       <PilihanPlatformNada
-        platform={pilihanPlatform}
+        platform={platform}
         nada={nada}
         onPlatform={setPlatform}
         onNada={setNada}
       />
-
       <PilihBerkas
         id="foto-produk"
         label="Foto produk (JPEG, PNG, atau WebP, maksimum 5 MB)"
         terima="image/jpeg,image/png,image/webp"
         berkas={berkas}
-        onPilih={handlePilihBerkas}
+        onPilih={setBerkas}
       />
-
-      <button
-        disabled={memuat || !berkas}
-        onClick={handleBacaFoto}
-        className="mt-3 h-11 w-full"
-      >
+      <Button type="button" className="h-11 w-full" disabled={memuat} onClick={buat}>
         {memuat ? "Membaca…" : "Baca foto dan buat listing"}
-      </button>
+      </Button>
+
+      {status === "memuat" && (
+        <div className="space-y-3" data-testid="skeleton-foto">
+          <Skeleton className="h-6 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      )}
 
       {status === "galat" && (
         <Alert variant="destructive">
@@ -118,16 +94,23 @@ export function TabFoto({ onKreditBerubah }: { onKreditBerubah: (k: number) => v
         </Alert>
       )}
 
-      {status === "sukses" && listing && (
-        <div>
-          {produkTerbaca}
-          <HasilListingTampil hasil={listing} />
-        </div>
-      )}
-
-      {status === "memuat" && (
-        <div className="mt-3 text-sm text-foreground/60">
-          <Skeleton className="h-4 w-2/3 rounded-blg" />
+      {status === "sukses" && hasil !== null && (
+        <div className="space-y-4">
+          {barisProduk.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">
+                Produk terbaca dari foto (periksa sebelum dipakai)
+              </p>
+              <ul className="text-sm">
+                {barisProduk.map(([kunci, nilai]) => (
+                  <li key={kunci}>
+                    <span className="font-semibold">{kunci}</span>: <span>{teksNilai(nilai)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <HasilListingTampil hasil={hasil} />
         </div>
       )}
     </div>

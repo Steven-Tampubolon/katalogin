@@ -1,13 +1,8 @@
+import { useState } from "react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useState } from "react"
-
-type HasilListing = {
-  judul: string[]
-  deskripsi: string
-  tags: string[]
-  peringatan?: string[]
-}
+import type { HasilListing } from "@/lib/api"
 
 function TombolSalin({ teks, nama }: { teks: string; nama: string }) {
   const [tersalin, setTersalin] = useState(false)
@@ -16,6 +11,7 @@ function TombolSalin({ teks, nama }: { teks: string; nama: string }) {
     try {
       await navigator.clipboard.writeText(teks)
     } catch {
+      // Salinan gagal: tombol tetap menampilkan "Salin".
       return
     }
     setTersalin(true)
@@ -36,17 +32,18 @@ function TombolSalin({ teks, nama }: { teks: string; nama: string }) {
 }
 
 export function HasilListingTampil({ hasil }: { hasil: HasilListing }) {
-  const [warning, setWarning] = useState<string | undefined>(undefined)
-
-  if (hasil.peringatan?.length > 0) {
-    setWarning(hasil.peringatan[0])
-  }
+  const peringatan = hasil.peringatan ?? []
 
   return (
-    <div>
-      {warning && <p className="text-sm text-destructive">{warning}</p>}
+    <div className="space-y-5">
+      {peringatan.length > 0 && (
+        <Alert>
+          <AlertDescription>{peringatan.join(" ")}</AlertDescription>
+        </Alert>
+      )}
 
       <section className="space-y-3">
+        <h3 className="font-semibold">Judul</h3>
         {hasil.judul.map((judul, i) => (
           <div key={i} className="flex items-start justify-between gap-3">
             <p>{judul}</p>

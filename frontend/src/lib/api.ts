@@ -117,7 +117,7 @@ export async function buatListingFoto(
     tone: "kasual" | "profesional" | "singkat"
     gambarBase64: string
   },
-): Promise<{ id: number; hasil: HasilListing; sisa_kredit: number; ekstraksi?: string; produk_terbaca?: string }> {
+): Promise<{ id: number; hasil: HasilListing; sisa_kredit: number; ekstraksi?: string; produk_terbaca?: Record<string, unknown> }> {
   const res = await request("POST", "/generate/foto", {
     platform,
     tone,
@@ -139,7 +139,7 @@ export async function buatListingCsv(
     tone: "kasual" | "profesional" | "singkat"
     csv: string
   },
-): Promise<{ ids: string[]; hasil: HasilListing[]; csv: string; sisa_kredit: number }> {
+): Promise<{ ids: number[]; hasil: HasilListing[]; csv: string; sisa_kredit: number }> {
   const res = await request("POST", "/generate/csv", {
     platform,
     tone,

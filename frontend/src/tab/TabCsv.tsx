@@ -1,98 +1,84 @@
-import { Alert, AlertDescription } from "../components/ui/alert"
-import { Skeleton } from "../components/ui/skeleton"
 import { useState } from "react"
-import { PilihanPlatformNada } from "./PilihanPlatformNada"
-import { PilihBerkas } from "./PilihBerkas"
-import { HasilListingTampil } from "./HasilListing"
-import { bacaSebagaiTeksUtf8 } from "../lib/berkas"
-import { buatListingCsv } from "../lib/api"
-import { unduhTeks } from "../lib/berkas"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { ApiError, buatListingCsv, type HasilListing } from "@/lib/api"
+import { bacaSebagaiTeksUtf8, unduhTeks } from "@/lib/berkas"
+import { HasilListingTampil } from "./HasilListing"
+import { PilihanPlatformNada, type Nada, type Platform } from "./PilihanPlatformNada"
+import { PilihBerkas } from "./PilihBerkas"
 
-type HasilCsv = {
-  judul: string[]
-  deskripsi: string
-  tags: string[]
-  nama_produk?: string
-}
+const PESAN_UMUM = "Belum berhasil. Coba lagi sebentar lagi."
 
-export function TabCsv({ onKreditBerubah }: { onKreditBerubah: (k: number) => void }) {
+type Status = "kosong" | "memuat" | "galat" | "sukses"
+
+export function TabCsv({ onKreditBerubah }: { onKreditBerubah: (kredit: number) => void }) {
   const [berkas, setBerkas] = useState<File | null>(null)
-  const [pilihanPlatform, setPlatform] = useState<"shopee" | "tokopedia" | "tiktok">("shopee")
-  const [nada, setNada] = useState<"kasual" | "profesional" | "singkat">("kasual")
-  const [status, setStatus] = useState<"kosong" | "memuat" | "galat" | "sukses">("kosong")
+  const [platform, setPlatform] = useState<Platform>("shopee")
+  const [nada, setNada] = useState<Nada>("kasual")
+  const [status, setStatus] = useState<Status>("kosong")
   const [pesan, setPesan] = useState("")
-  const [hasil, setHasil] = useState<HasilCsv[]>([])
-  const [sisaKredit, setSisaKredit] = useState<number>(0)
+  const [daftarHasil, setDaftarHasil] = useState<HasilListing[]>([])
+  const [csvHasil, setCsvHasil] = useState("")
 
-  const handlePilihBerkas = (file: File) => {
-    setBerkas(file)
-    setPesan("")
+  function galat(teks: string) {
+    setPesan(teks)
+    setStatus("galat")
   }
 
-  const handleBacaCsv = async () => {
-    if (!berkas) {
-      setPesan("Pilih berkas CSV terlebih dahulu.")
-      setStatus("galat")
+  async function buat() {
+    setDaftarHasil([])
+    if (berkas === null) {
+      galat("Pilih berkas CSV terlebih dahulu.")
       return
     }
-
     setStatus("memuat")
+    let csv: string
     try {
-      const teks = await bacaSebagaiTeksUtf8(berkas)
-      const result = await buatListingCsv({ platform: pilihanPlatform, tone: nada, csv: teks })
-      const processed = result.hasil.map((h: any) => ({
-        judul: h.judul,
-        deskripsi: h.deskripsi,
-        tags: h.tags,
-        nama_produk: h.nama_produk || "Produk " + (setHasil.current?.length + 1 || 1),
-      }))
-      setHasil(processed)
-      setSisaKredit(result.sisa_kredit)
+      csv = await bacaSebagaiTeksUtf8(berkas)
+    } catch (e) {
+      galat(e instanceof Error ? e.message : PESAN_UMUM)
+      return
+    }
+    try {
+      const data = await buatListingCsv({ platform, tone: nada, csv })
+      setDaftarHasil(data.hasil)
+      setCsvHasil(data.csv)
       setStatus("sukses")
-      onKreditBerubah(result.sisa_kredit)
-    } catch (galat: any) {
-      if (galat instanceof ApiError) {
-        if (galat.status === 400) {
-          setPesan(galat.pesan)
-        } else {
-          setPesan(galat.pesan)
-        }
-      } else if (galat.message) {
-        setPesan(galat.message)
-      } else {
-        setPesan("Belum berhasil. Coba lagi sebentar lagi.")
-      }
-      setStatus("galat")
+      onKreditBerubah(data.sisa_kredit)
+    } catch (e) {
+      galat(e instanceof ApiError ? e.pesan : PESAN_UMUM)
     }
   }
 
   const memuat = status === "memuat"
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-[640px] space-y-4">
       <PilihanPlatformNada
-        platform={pilihanPlatform}
+        platform={platform}
         nada={nada}
         onPlatform={setPlatform}
         onNada={setNada}
       />
-
       <PilihBerkas
         id="berkas-csv"
         label="Berkas CSV (maksimum 20 baris)"
         terima=".csv,text/csv"
         berkas={berkas}
-        onPilih={handlePilihBerkas}
+        onPilih={setBerkas}
       />
+      <Button type="button" className="h-11 w-full" disabled={memuat} onClick={buat}>
+        {memuat ? "Menyusun…" : "Buat listing dari CSV"}
+      </Button>
 
-      <button
-        disabled={memuat || !berkas}
-        onClick={handleBacaCsv}
-        className="mt-3 h-11 w-full"
-      >
-        {memuat ? "Memproses…" : "Buat listing dari CSV"}
-      </button>
+      {status === "memuat" && (
+        <div className="space-y-3" data-testid="skeleton-csv">
+          <Skeleton className="h-6 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      )}
 
       {status === "galat" && (
         <Alert variant="destructive">
@@ -101,44 +87,27 @@ export function TabCsv({ onKreditBerubah }: { onKreditBerubah: (k: number) => vo
       )}
 
       {status === "sukses" && (
-        <div>
-          {hasil.map((h, i) => (
+        <div className="space-y-4">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full"
+            onClick={() => unduhTeks("katalogin-hasil.csv", csvHasil, "text/csv")}
+          >
+            Unduh CSV hasil
+          </Button>
+          {daftarHasil.map((hasil, i) => (
             <Card key={i} className="rounded-xl">
-              <CardHeader className="p-3">
-                <p className="text-sm font-medium">{h.nama_produk || "Produk " + (i + 1)}</p>
+              <CardHeader>
+                <h2 className="text-lg font-bold">{hasil.nama_produk || `Produk ${i + 1}`}</h2>
               </CardHeader>
               <CardContent>
-                <HasilListingTampil hasil={h} />
+                <HasilListingTampil hasil={hasil} />
               </CardContent>
             </Card>
           ))}
-          <button
-            onClick={() => {
-              unduhTeks("katalogin-hasil.csv", CSVFromHasil(hasil), "text/csv")
-            }}
-            className="mt-3 h-11 w-full"
-          >
-            Unduh CSV hasil
-          </button>
-        </div>
-      )}
-
-      {status === "memuat" && (
-        <div className="mt-3 text-sm text-foreground/60">
-          <Skeleton className="h-4 w-2/3 rounded-blg" />
         </div>
       )}
     </div>
   )
-}
-
-function CSVFromHasil(hasil: HasilCsv[]): string {
-  const rows = ["id,nama_produk,judul,deskripsi,tags"]
-  hasil.forEach((h, i) => {
-    const nama = h.nama_produk || "Produk " + (i + 1)
-    const judul = h.judul.join(", ")
-    const tags = h.tags.join(", ")
-    rows.push(`${i + 1},${nama},${judul},${h.deskripsi},${tags}`)
-  })
-  return rows.join("\n")
 }

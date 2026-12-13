@@ -29,6 +29,7 @@ describe("Berkas helpers", () => {
   })
 
   it("unduhTeks memanggil URL.createObjectURL", () => {
+    const klik = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
     const createObjectURL = vi.spyOn(URL, "createObjectURL")
     const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL")
     unduhTeks("test.txt", "hello", "text/plain")
@@ -36,5 +37,6 @@ describe("Berkas helpers", () => {
     expect(revokeObjectURL).toHaveBeenCalled()
     createObjectURL.mockRestore()
     revokeObjectURL.mockRestore()
+    klik.mockRestore()
   })
 })

@@ -1,51 +1,44 @@
+const GALAT_BACA = "Gagal membaca berkas."
+const GALAT_UTF8 = "Berkas CSV harus berkode UTF-8."
+
 export function bacaSebagaiBase64(berkas: File): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.readAsDataURL(berkas)
-    reader.onload = (e) => {
-      const result = e.target?.result as string
-      const komaIndex = result.indexOf(",")
-      if (komaIndex !== -1) {
-        resolve(result.substring(komaIndex + 1))
-      } else {
-        resolve(result)
-      }
+    reader.onload = () => {
+      const hasil = String(reader.result ?? "")
+      const koma = hasil.indexOf(",")
+      resolve(koma === -1 ? hasil : hasil.substring(koma + 1))
     }
+    reader.onerror = () => reject(new Error(GALAT_BACA))
+    reader.readAsDataURL(berkas)
   })
 }
 
 export function bacaSebagaiTeksUtf8(berkas: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.readAsArrayBuffer(berkas)
-    reader.onload = (e) => {
-      const arrayBuffer = e.target?.result as ArrayBuffer
+    reader.onload = () => {
       try {
         const decoder = new TextDecoder("utf-8", { fatal: true })
-        const text = decoder.decode(arrayBuffer)
-        if (text.includes("\uFFFD")) {
-          reject(new Error("Berkas CSV harus berkode UTF-8."))
-          return
-        }
-        resolve(text.replace(/^\uFEFF/, ""))
+        const teks = decoder.decode(reader.result as ArrayBuffer)
+        resolve(teks.replace(/^\uFEFF/, ""))
       } catch {
-        reject(new Error("Berkas CSV harus berkode UTF-8."))
+        reject(new Error(GALAT_UTF8))
       }
     }
-    reader.onerror = (e) => {
-      reject(new Error("Gagal membaca berkas"))
-    }
+    reader.onerror = () => reject(new Error(GALAT_BACA))
+    reader.readAsArrayBuffer(berkas)
   })
 }
 
 export function unduhTeks(nama: string, isi: string, mime: string): void {
   const blob = new Blob([isi], { type: mime })
   const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = nama
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
+  const tautan = document.createElement("a")
+  tautan.href = url
+  tautan.download = nama
+  document.body.appendChild(tautan)
+  tautan.click()
+  document.body.removeChild(tautan)
   URL.revokeObjectURL(url)
 }

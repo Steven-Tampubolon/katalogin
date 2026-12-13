@@ -1,6 +1,6 @@
-import { Label } from "@/components/ui/label"
+import { useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { useState } from "react"
+import { Label } from "@/components/ui/label"
 
 export function PilihBerkas({
   id,
@@ -15,31 +15,37 @@ export function PilihBerkas({
   berkas: File | null
   onPilih: (file: File) => void
 }) {
-  const [filename, setFilename] = useState<string | null>(null)
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      setFilename(file.name)
-      onPilih(file)
-    }
-  }
+  const ref = useRef<HTMLInputElement>(null)
 
   return (
-    <div>
+    <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <input
+        ref={ref}
         type="file"
         id={id}
         className="sr-only"
-        aria-label={label}
         accept={terima}
-        onChange={handleChange}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) {
+            onPilih(file)
+          }
+        }}
       />
-      <Button variant="outline" type="button">
-        {filename || "Pilih berkas"}
-      </Button>
-      {filename && <p className="text-xs text-muted-foreground">{filename}</p>}
+      <div className="flex items-center gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          onClick={() => ref.current?.click()}
+        >
+          Pilih berkas
+        </Button>
+        <span className="text-sm text-muted-foreground">
+          {berkas ? berkas.name : "Belum ada berkas dipilih"}
+        </span>
+      </div>
     </div>
   )
 }

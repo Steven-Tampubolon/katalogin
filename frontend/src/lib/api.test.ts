@@ -62,7 +62,7 @@ describe("Klien API frontend", () => {
       platform: "shopee",
       tone: "kasual",
       teks: "test",
-      gunakan_ai: false,
+      gunakanAi: false,
     })
   })
 

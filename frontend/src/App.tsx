@@ -15,10 +15,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError, ambilKredit, buatListing } from "@/lib/api"
+import { TabCsv } from "@/tab/TabCsv"
+import { TabFoto } from "@/tab/TabFoto"
+import { TabRiwayat } from "@/tab/TabRiwayat"
 
 type Platform = "shopee" | "tokopedia" | "tiktok"
 type Nada = "kasual" | "profesional" | "singkat"
 type Status = "kosong" | "memuat" | "galat" | "sukses"
+type TabAktif = "teks" | "foto" | "csv" | "riwayat"
 type Listing = {
   judul: string[]
   deskripsi: string
@@ -36,6 +40,13 @@ const DAFTAR_NADA: { nilai: Nada; label: string }[] = [
   { nilai: "kasual", label: "Kasual" },
   { nilai: "profesional", label: "Profesional" },
   { nilai: "singkat", label: "Singkat" },
+]
+
+const DAFTAR_TAB: { nilai: TabAktif; label: string }[] = [
+  { nilai: "teks", label: "Teks" },
+  { nilai: "foto", label: "Foto" },
+  { nilai: "csv", label: "CSV" },
+  { nilai: "riwayat", label: "Riwayat" },
 ]
 
 const PESAN_UMUM = "Belum berhasil. Coba lagi sebentar lagi."
@@ -68,6 +79,7 @@ function TombolSalin({ teks, nama }: { teks: string; nama: string }) {
 }
 
 function App() {
+  const [tab, setTab] = useState<TabAktif>("teks")
   const [kredit, setKredit] = useState<number | null>(null)
   const [teks, setTeks] = useState("")
   const [platform, setPlatform] = useState<Platform>("shopee")
@@ -117,6 +129,27 @@ function App() {
         </Badge>
       </header>
 
+      <div
+        role="tablist"
+        aria-label="Cara membuat listing"
+        className="mx-auto flex w-full max-w-[640px] flex-wrap gap-2 px-4 pb-4 lg:max-w-[1120px]"
+      >
+        {DAFTAR_TAB.map((t) => (
+          <Button
+            key={t.nilai}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.nilai}
+            variant={tab === t.nilai ? "default" : "outline"}
+            className="h-11"
+            onClick={() => setTab(t.nilai)}
+          >
+            {t.label}
+          </Button>
+        ))}
+      </div>
+
+      {tab === "teks" ? (
       <main className="mx-auto grid w-full max-w-[640px] gap-6 px-4 pb-12 lg:max-w-[1120px] lg:grid-cols-2">
         <Card className="rounded-xl">
           <CardHeader>
@@ -285,6 +318,13 @@ function App() {
           </CardContent>
         </Card>
       </main>
+      ) : (
+        <main className="mx-auto w-full max-w-[640px] px-4 pb-12 lg:max-w-[1120px]">
+          {tab === "foto" && <TabFoto onKreditBerubah={setKredit} />}
+          {tab === "csv" && <TabCsv onKreditBerubah={setKredit} />}
+          {tab === "riwayat" && <TabRiwayat />}
+        </main>
+      )}
     </div>
   )
 }
