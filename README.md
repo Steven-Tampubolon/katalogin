@@ -13,50 +13,55 @@ uvicorn katalogin.main:app
 
 ## Antarmuka web
 
-Antarmuka Streamlit berjalan sebagai proses terpisah dari API. Pasang dependensi, lalu jalankan API di satu terminal:
+Antarmuka web dibuat dengan React + Vite di folder `frontend`.
+
+### Mode pengembangan
+
+Jalankan API di satu terminal dari akar repo:
 
 ```bash
 uvicorn katalogin.main:app
 ```
 
-### Frontend (React + Vite)
-
-Folder `frontend` berisi antarmuka React. Dari dalam folder `frontend`:
+Lalu jalankan antarmuka di terminal lain:
 
 ```bash
+cd frontend
 npm install
-npm run dev      # development server
-npm run build    # build for production
-npm run test     # run tests
+npm run dev
 ```
 
-Antarmuka menghubungi API di `http://127.0.0.1:8000` secara default. Gunakan variabel lingkungan `KATALOGIN_API_URL` jika API berjalan di alamat lain.
+Server pengembangan Vite meneruskan jalur `/kredit`, `/generate`, `/riwayat`, dan `/health` ke `http://127.0.0.1:8000`.
+
+### Mode produksi
+
+Bangun antarmuka, lalu jalankan API dari akar repo. API menyajikan hasil build di `frontend/dist` pada jalur `/`:
 
 ```bash
+cd frontend
+npm install
+npm run build
+cd ..
 uvicorn katalogin.main:app
 ```
 
-Jalankan antarmuka di terminal lain:
+Gunakan variabel lingkungan `KATALOGIN_FRONTEND_DIR` bila folder build berada di tempat lain.
+
+### Tes frontend
 
 ```bash
-streamlit run katalogin/web/app.py
+cd frontend
+npm run test
 ```
 
-Secara bawaan, antarmuka menghubungi API di `http://127.0.0.1:8000`. Gunakan variabel lingkungan `KATALOGIN_API_URL` pada proses Streamlit jika API berjalan di alamat lain:
+### Tab antarmuka
 
-```bash
-export KATALOGIN_API_URL=http://127.0.0.1:8000
-streamlit run katalogin/web/app.py
-```
-
-Antarmuka menyediakan empat tab:
-
-- **Dari teks** mengubah teks mentah supplier menjadi judul, deskripsi, dan tag. Opsi **Pakai AI untuk membaca teks** memakai layanan AI di sisi API.
-- **Dari foto** membaca produk dari gambar JPEG, PNG, atau WebP. Pembuatan dari foto memerlukan konfigurasi AI pada proses API.
-- **Dari CSV** membuat listing untuk beberapa produk sekaligus dan menyediakan hasil CSV untuk diunduh.
+- **Teks** mengubah teks mentah supplier menjadi judul, deskripsi, dan tag. Opsi **Pakai AI untuk membaca info produk** memakai layanan AI di sisi API.
+- **Foto** membaca produk dari gambar JPEG, PNG, atau WebP (maksimum 5 MB). Pembuatan dari foto memerlukan konfigurasi AI pada proses API.
+- **CSV** membuat listing untuk beberapa produk sekaligus (maksimum 20 baris) dan menyediakan hasil CSV untuk diunduh.
 - **Riwayat** menampilkan 20 riwayat terbaru beserta detail hasil yang dipilih.
 
-Kolom `ID pengguna` di sidebar hanyalah placeholder untuk memilih data pengguna, bukan login dan tidak memberikan keamanan. Jangan membuka antarmuka ini ke internet publik tanpa mekanisme autentikasi. Pastikan konfigurasi AI disetel pada proses API sebelum menggunakan pembuatan dari foto atau opsi AI untuk membaca teks.
+ID pengguna dibuat otomatis dan disimpan di `localStorage` peramban dengan kunci `katalogin_user_id`. ID ini hanya placeholder untuk memisahkan data pengguna, bukan login dan tidak memberikan keamanan. Jangan membuka aplikasi ini ke internet publik tanpa mekanisme autentikasi. Pastikan konfigurasi AI disetel pada proses API sebelum menggunakan pembuatan dari foto atau opsi AI untuk membaca teks.
 
 ## Variabel lingkungan
 

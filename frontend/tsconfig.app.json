@@ -25,6 +25,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**.tsx", "src/**.ts"],
+  "include": ["src"],
   "exclude": ["src/desain.test.ts"]
 }
