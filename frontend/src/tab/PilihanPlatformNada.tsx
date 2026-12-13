@@ -1,8 +1,8 @@
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../components/ui/select"
 import { Label } from "../components/ui/label"
 
-type Platform = "shopee" | "tokopedia" | "tiktok"
-type Nada = "kasual" | "profesional" | "singkat"
+export type Platform = "shopee" | "tokopedia" | "tiktok"
+export type Nada = "kasual" | "profesional" | "singkat"
 
 const DAFTAR_PLATFORM: { nilai: Platform; label: string }[] = [
   { nilai: "shopee", label: "Shopee" },
@@ -67,4 +67,3 @@ export function PilihanPlatformNada({
   )
 }
 
-export type { Platform, Nada }
